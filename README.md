@@ -1,60 +1,49 @@
-# 🕹️ BitBlender - EmbarcaHack
+# BitBlender — Controle do Blender com a BitDogLab
 
-BitBlender é um projeto de interface interativa que conecta um joystick da placa BitDogLab para controlar a Viewport do Blender em tempo real via UDP, com suporte adicional a comandos por voz através do Google Cloud Speech-to-Text.
-Ideal para artistas 3D, educadores ou desenvolvedores que desejam explorar novas formas de interagir com o Blender, o BitBlender oferece modos de navegação personalizados e feedback visual em tempo real.
+Com o BitBlender, uso o joystick da BitDogLab para navegar na cena 3D e girar objetos no Blender. A placa envia os movimentos e o estado dos botões ao computador por Wi-Fi. Um dos botões também ativa o reconhecimento de voz para executar comandos como “cubo”, “esfera” e “renderizar”.
 
+## Apresentação no EmbarcaHack
 
-## 🔧 Funcionalidades
+![Tiago Lauriano Copelli apresentando o BitBlender com a BitDogLab e o Blender](imagens/embarcahack-2025.webp)
 
-- 🎮 Controle de navegação no Blender com joystick analógico (modo orbital e modo livre)
-- 🌐 Comunicação via UDP entre BitDogLab e o Blender
-- 🧠 Comandos de voz ativados por botão físico com reconhecimento de fala via Google Cloud
-- 🛑 Zona morta (deadzone) para evitar movimentações acidentais do joystick
+Apresentei o **BitBlender no 1º EmbarcaHack**, hackathon do programa EmbarcaTech no IFCE, em 2025. O protótipo deu origem ao **BitControl**, no qual passei a usar comunicação USB HID/CDC e perfis de atalhos que acompanham o modo ativo do Blender.
 
-## ⚙️ Hardware Utilizado
+## Demonstração
 
-- BitDogLab
-- Módulo Joystick Analógico (Eixos X/Y + Botão)
-- Conexão Wi-Fi
-- Botões físicos extras (para alternar modos e ativar voz)
+![Demonstração do BitBlender](bloggif_682d2ff63791f.gif)
 
-## 💻 Software Utilizado
+## Controles
 
-- [Blender](https://www.blender.org/) com Addon personalizado
-- Google Cloud Speech-to-Text API (reconhecimento de voz)
-- Protocolo UDP para comunicação de rede
+| Entrada | Ação no Blender |
+| --- | --- |
+| Joystick analógico | Navegar em modo livre ou orbital e girar o objeto selecionado nos eixos X ou Y |
+| Pressão no joystick | Abrir o menu radial de ferramentas |
+| Botão no GP5 | Acionar o zoom durante a navegação |
+| Botão no GP6 | Ativar o reconhecimento de voz pelo microfone do computador |
 
-### 2. Blender Addon
+A zona morta do joystick evita movimentos involuntários quando a alavanca está em repouso.
 
-- Copie a pasta `bitblender-addon/` para sua pasta de addons
-- No Blender vai na aba Scripting 
-- Open, encontre o código BitBlender.py e abra ele.
-- De um play no código. 
-- Configure o IP/porta local para escutar os pacotes UDP enviados pela BitDogLab
-- Tem que instalar as bibliotecas do Google dentro do Blender para funcionar
+## Como funciona
 
+O [firmware em C](embarcaHack.c) lê os dois eixos analógicos e os botões da BitDogLab. A Raspberry Pi Pico W envia os dados por UDP ao computador. O [script Python](BitBlender.py) interpreta os pacotes e aplica os movimentos à vista 3D ou ao objeto selecionado.
 
-### 3. Google Cloud Speech-to-Text
+Uma mensagem com o joystick centralizado e os botões em repouso pode ter este formato.
 
-- Crie um projeto no [Google Cloud Console](https://console.cloud.google.com/)
-- Ative a API de Speech-to-Text
-- Baixe a chave JSON e configure no script de reconhecimento de voz
-- Use bibliotecas Python como `speech_recognition` e `pyaudio`
+```text
+VRX=2048 VRY=2048 BTN=Solto ZOOM=Inativo comandoVoz=Inativo
+```
 
-## 🎥 Demonstração
-![BitBlender Demo](https://raw.githubusercontent.com/tiagocopelli/BitBleder/refs/heads/main/bloggif_682d2ff63791f.gif)
+O campo `comandoVoz` sinaliza o acionamento do botão. A captura do áudio e a solicitação de reconhecimento ao Google Cloud Speech-to-Text são feitas no computador.
 
-## 🧠 Comandos por Voz (Exemplos)
-- `"renderizar"` → inicia renderização
-- `"cubo"` → Abre um cubo
-- `"modo orbital"` / `"modo livre"` → troca o modo de navegação
+## Reprodução da demonstração
 
-## 🙋‍♂️ Autor
-Desenvolvido por [Tiago Lauriano Copelli](https://github.com/tiagocopelli)  
-Residência Tecnológica em Sistemas Embarcados  
+Este repositório preserva o código do projeto apresentado no hackathon. Para reproduzir a montagem em outro ambiente, confira os pontos abaixo em uma cópia local.
 
-## 📜 Licença
-Este projeto está licenciado sob a [MIT License](LICENSE).
+1. **Firmware.** Use uma BitDogLab com Raspberry Pi Pico W e o Pico SDK. O [CMakeLists.txt](CMakeLists.txt) referencia `pico_sdk_import.cmake`, que precisa ser fornecido pelo SDK. Confira também a configuração de lwIP do ambiente.
+2. **Rede.** Configure localmente a rede Wi-Fi e o IP do computador. O firmware arquivado envia pacotes para a porta UDP `8081`, enquanto o script Python escuta na `8080` por padrão. Para testar, use a mesma porta nas duas pontas.
+3. **Python do Blender.** O script importa `SpeechRecognition`, `google-cloud-speech` e `google-auth`. A captura pelo microfone usa PyAudio. Mantenha as credenciais da conta de serviço fora do repositório.
+4. **Blender.** Abra `BitBlender.py` no editor de texto da área **Scripting** e execute o script. Se a porta já estiver ocupada, verifique se o servidor UDP já foi iniciado no registro do complemento antes de usar **Iniciar Navegação**.
 
-## 🤝 Contribuições
-Contribuições são bem-vindas! Sinta-se à vontade para abrir issues, enviar pull requests ou sugerir melhorias.
+## Autor
+
+[Tiago Lauriano Copelli](https://github.com/tiagocopelli) · Residência Tecnológica em Desenvolvimento de Software Embarcado — EmbarcaTech
